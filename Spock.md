@@ -105,7 +105,407 @@
 
 ---
 
-# Testing with Groovy
+# Testing
+
+## Test Controller
+
+```groovy
+import grails.testing.web.controllers.ControllerUnitTest
+import spock.lang.Specification
+
+class StudentControllerSpec extends Specification implements ControllerUnitTest<StudentController> {
+    def 'Test the index action returns the correct model'() {
+        given:
+        List<Student> sampleStudents = [new Student(name: 'Nirav', grade: 100),
+                                        new Student(name: 'Jeff', grade: 95),
+                                        new Student(name: 'Sergio', grade: 90),]
+        controller.studentService = Stub(StudentService) {
+            list(_) >> sampleStudents
+            count() >> sampleStudents.size()
+        }
+
+        when: 'The index action is executed'
+        controller.index()
+
+        then: 'The model is correct'
+        model.studentList 
+        model.studentList.size() == sampleStudents.size()
+        model.studentList.find { it.name == 'Nirav' && it.grade == 100 }
+        model.studentList.find { it.name == 'Jeff' && it.grade == 95 }
+        model.studentList.find { it.name == 'Sergio' && it.grade == 90 }
+        model.studentCount == sampleStudents.size()
+    }
+}
+```
+
+```groovy
+class StudentControllerSpec extends Specification implements ControllerUnitTest<StudentController> {
+
+    def 'If you save without supplying name and grade(both required) you remain in the create form'() {
+
+        when:
+        request.contentType = FORM_CONTENT_TYPE 
+        request.method = 'POST' 
+        controller.save()
+
+        then:
+        model.student
+        view == 'create' 
+    }
+
+}
+```
+
+```groovy
+import grails.testing.web.controllers.ControllerUnitTest
+import spock.lang.Specification
+
+
+class StudentControllerSpec extends Specification implements ControllerUnitTest<StudentController> {
+
+    def 'if the users supplies both name and grade, save is successful '() {
+        given:
+        String name = 'Nirav'
+        BigDecimal grade = 100
+        Long id = 1L
+        controller.studentService = Stub(StudentService) {
+            save(_, _) >> new Student(name: name, grade: grade, id: id)
+            read(_) >> new Student(name: name, grade: grade, id: id)
+        }
+        when:
+        request.method = 'POST'
+        request.contentType = FORM_CONTENT_TYPE
+        params['name'] =  name 
+        params['grade'] = grade
+        controller.save() 
+
+        then: 'a message indicating that the user has been saved is placed'
+        flash.message 
+
+        and: 'the user is redirected to show the student'
+        response.redirectedUrl.startsWith('/student/show') 
+
+        and: 'a found response code is used'
+        response.status == 302 
+    }
+
+}
+```
+
+```groovy
+import grails.testing.web.controllers.ControllerUnitTest
+import spock.lang.Specification
+
+
+class StudentControllerSpec extends Specification implements ControllerUnitTest<StudentController> {
+
+    void 'JSON payload is bound to the command object. If the student is saved, a 201 is returned'() {
+        given:
+        String name = 'Nirav'
+        BigDecimal grade = 100
+        Long id = 1L
+        controller.studentService = Stub(StudentService) {
+            save(_, _) >> new Student(name: name, grade: grade, id: id)
+        }
+
+        when: 'json request is sent with domain conversion'
+        request.method = 'POST'
+        request.json = '{"name":"' + name + '","grade":' + grade + '}' 
+        controller.save()
+
+        then: 'CREATED status code is set'
+        response.status == 201 
+    }
+
+}
+```
+
+```groovy
+import static javax.servlet.http.HttpServletResponse.SC_METHOD_NOT_ALLOWED
+import static javax.servlet.http.HttpServletResponse.SC_OK
+import grails.testing.web.controllers.ControllerUnitTest
+import spock.lang.Specification
+import spock.lang.Unroll
+
+@SuppressWarnings(['JUnitPublicNonTestMethod', 'JUnitPublicProperty'])
+class StudentControllerAllowedMethodsSpec extends Specification implements ControllerUnitTest<StudentController> {
+
+    @Unroll
+    def "StudentController.save does not accept #method requests"(String method) {
+        when:
+        request.method = method
+        controller.save()
+
+        then:
+        response.status == SC_METHOD_NOT_ALLOWED
+
+        where:
+        method << ['PATCH', 'DELETE', 'GET', 'PUT']
+    }
+
+    def "StudentController.save accepts POST requests"() {
+        when:
+        request.method = 'POST'
+        controller.save()
+
+        then:
+        response.status == SC_OK
+    }
+}
+```
+> functional test
+
+- build.gradle
+```gradle
+dependencies {
+...
+    testImplementation "io.micronaut:micronaut-http-client"
+}
+```
+```groovy
+import grails.testing.mixin.integration.Integration
+import grails.testing.spock.OnceBefore
+import io.micronaut.core.type.Argument
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.client.HttpClient
+import spock.lang.Shared
+import spock.lang.Specification
+
+@SuppressWarnings(['JUnitPublicNonTestMethod', 'JUnitPublicProperty'])
+@Integration
+class StudentControllerIntSpec extends Specification {
+
+    @Shared HttpClient client
+
+    StudentService studentService
+
+    @OnceBefore
+    void init() {
+        String baseUrl = "http://localhost:$serverPort"
+        this.client  = HttpClient.create(baseUrl.toURL())
+    }
+
+    def 'test json in URI to return students'() {
+        given:
+        List<Serializable> ids = []
+        Student.withNewTransaction {
+            ids << studentService.save('Nirav', 100 as BigDecimal).id
+            ids << studentService.save('Jeff', 95 as BigDecimal).id
+            ids << studentService.save('Sergio', 90 as BigDecimal).id
+        }
+
+        expect:
+        studentService.count() == 3
+
+        when:
+        HttpRequest request = HttpRequest.GET('/student.json') 
+        HttpResponse<List<Map>> resp = client.toBlocking().exchange(request, Argument.of(List, Map)) 
+
+        then:
+        resp.status == HttpStatus.OK 
+        resp.body()
+        resp.body().size() == 3
+        resp.body().find { it.grade == 100 && it.name == 'Nirav' }
+        resp.body().find { it.grade == 95 &&  it.name == 'Jeff' }
+        resp.body().find { it.grade == 90 &&  it.name == 'Sergio' }
+
+        cleanup:
+        Student.withNewTransaction {
+            ids.each { id ->
+                studentService.delete(id)
+            }
+        }
+    }
+}
+```
+
+## Testing Secured app
+
+```groovy
+import grails.testing.mixin.integration.Integration
+import io.micronaut.core.type.Argument
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.client.HttpClient
+import io.micronaut.http.client.exceptions.HttpClientException
+import spock.lang.AutoCleanup
+import spock.lang.Shared
+import spock.lang.Specification
+import grails.testing.spock.OnceBefore
+
+@SuppressWarnings(['MethodName', 'DuplicateNumberLiteral', 'Instanceof'])
+@Integration
+class ApiAnnouncementControllerSpec extends Specification {
+
+    @Shared
+    @AutoCleanup
+    HttpClient client
+
+    @OnceBefore 
+    void init() {
+        client  = HttpClient.create(new URL("http://localhost:$serverPort")) 
+    }
+
+    def 'test /api/announcements url is secured'() {
+        when:
+        HttpRequest request = HttpRequest.GET('/api/announcements')
+        client.toBlocking().exchange(request,  
+                Argument.of(List, AnnouncementView),
+                Argument.of(CustomError))
+
+        then:
+        HttpClientException e = thrown(HttpClientException)
+        e.response.status == HttpStatus.UNAUTHORIZED 
+
+        when:
+        Optional<CustomError> jsonError = e.response.getBody(CustomError)
+
+        then:
+        jsonError.isPresent()
+        jsonError.get().status == 401
+        jsonError.get().error == 'Unauthorized'
+        jsonError.get().message == null
+        jsonError.get().path == '/api/announcements'
+    }
+
+    def "test a user with the role ROLE_BOSS is able to access /api/announcements url"() {
+        when: 'login with the sherlock'
+        UserCredentials credentials = new UserCredentials(username: 'sherlock', password: 'elementary')
+        HttpRequest request = HttpRequest.POST('/api/login', credentials) 
+        HttpResponse<BearerToken> resp = client.toBlocking().exchange(request, BearerToken)
+
+        then:
+        resp.status.code == 200
+        resp.body().roles.find { it == 'ROLE_BOSS' }
+
+        when:
+        String accessToken = resp.body().accessToken
+
+        then:
+        accessToken
+
+        when:
+        HttpResponse<List> rsp = client.toBlocking().exchange(HttpRequest.GET('/api/announcements')
+                .header('Authorization', "Bearer ${accessToken}"), Argument.of(List, AnnouncementView)) 
+
+        then:
+        rsp.status.code == 200 
+        rsp.body() != null
+        ((List)rsp.body()).size() == 1
+        ((List)rsp.body()).get(0) instanceof AnnouncementView
+        ((AnnouncementView) ((List)rsp.body()).get(0)).message == 'The Hound of the Baskervilles'
+    }
+
+    def "test a user with the role ROLE_EMPLOYEE is NOT able to access /api/announcements url"() {
+        when: 'login with the watson'
+
+        UserCredentials creds = new UserCredentials(username: 'watson', password: '221Bbakerstreet')
+        HttpRequest request = HttpRequest.POST('/api/login', creds)
+        HttpResponse<BearerToken> resp = client.toBlocking().exchange(request, BearerToken)
+
+        then:
+        resp.status.code == 200
+        !resp.body().roles.find { it == 'ROLE_BOSS' }
+        resp.body().roles.find { it == 'ROLE_EMPLOYEE' }
+
+        when:
+        String accessToken = resp.body().accessToken
+
+        then:
+        accessToken
+
+        when:
+        resp = client.toBlocking().exchange(HttpRequest.GET('/api/announcements')
+                .header('Authorization', "Bearer ${accessToken}"))
+
+        then:
+        def e = thrown(HttpClientException)
+        e.response.status == HttpStatus.FORBIDDEN 
+    }
+}
+```
+
+### with GEB
+
+```groovy
+import geb.Page
+
+class LoginPage extends Page {
+    static url = '/login/auth'
+
+    static at = {
+        title == 'Login'
+    }
+
+    static content = {
+        loginButton { $('#submit', 0) }
+        usernameInputField { $('#username', 0) }
+        passwordInputField { $('#password', 0) }
+    }
+
+    void login(String username, String password) {
+        usernameInputField << username
+        passwordInputField << password
+        loginButton.click()
+    }
+}
+```
+
+```groovy
+import geb.Page
+
+class AnnouncementListingPage extends Page {
+    static url = '/announcement/index'
+
+    static at = {
+        $('#list-announcement').text()?.contains 'Announcement List'
+    }
+}
+```
+
+```groovy
+import geb.spock.GebSpec
+import grails.testing.mixin.integration.Integration
+
+@SuppressWarnings('MethodName')
+@Integration
+class AnnouncementControllerSpec extends GebSpec {
+
+    void 'test /announcement/index is secured, but accesible to users with role ROLE_BOSS'() {
+        when: 'try to visit announcement listing without login'
+        go '/announcement/index'
+
+        then: 'it is redirected to login page'
+        at LoginPage
+
+        when: 'signs in with a ROLE_BOSS user'
+        LoginPage page = browser.page(LoginPage)
+        page.login('sherlock', 'elementary')
+
+        then: 'he gets access to the announcement listing page'
+        at AnnouncementListingPage
+    }
+
+    void 'test /announcement/index is secured, but accesible to users with role ROLE_EMPLOYEE'() {
+        when: 'try to visit announcement listing without login'
+        go '/announcement/index'
+
+        then: 'it is redirected to login page'
+        at LoginPage
+
+        when: 'signs in with a ROLE_EMPLOYEE user'
+        LoginPage page = browser.page(LoginPage)
+        page.login('watson', '221Bbakerstreet')
+
+        then: 'he gets access to the announcement listing page'
+        at AnnouncementListingPage
+    }
+}
+```
+
 ## Mocking service and then method call, setting dummy data for the return(put in test method)
 
 ``` groovy
@@ -144,6 +544,70 @@ setupSpec(){
   
 ```
 
+## Testing a webpage with spock and geb
+
+```groovy
+import geb.Page
+import geb.module.TextInput
+
+class SignUpPage extends Page {
+
+    static url = '/signup'
+
+    static content = {
+        firstNameInput { $(name: "firstName").module(TextInput) }
+        lastNameInput { $(name: "lastName").module(TextInput) }
+        emailInput { $(name: "email").module(TextInput) }
+        submitButton {  $('#submit') }
+    }
+
+    void submit(String firstName, String lastName, String email) {
+        firstNameInput.text = firstName
+        lastNameInput.text = lastName
+        emailInput.text = email
+        submitButton.click()
+    }
+}
+```
+
+```groovy
+import geb.spock.GebSpec
+import grails.gorm.transactions.Rollback
+import grails.testing.mixin.integration.Integration
+
+@Integration
+class RegisterControllerSpec extends GebSpec {
+
+    NotificationService notificationService
+
+    UserService userService
+
+    @Rollback
+    def "If you signup a User, an Event triggers which causes a Notification to be saved"() {
+        when: 'you signup with a non existing user'
+        SignUpPage page = to SignUpPage
+        page.submit('Sergio', 'del Amo', 'delamos@email.com')
+
+        then: 'the user gets created and a notification is saved due to the event being triggered'
+        userService.count() == old(userService.count()) + 1
+        notificationService.count() == old(notificationService.count()) + 1
+
+        when: 'you try to signup with a user which is already in the database'
+        page = to SignUpPage
+        page.submit('Sergio', 'del Amo', 'delamos@email.com')
+
+        then: 'The user is not saved and no event gets triggered'
+        noExceptionThrown()
+        userService.count() == old(userService.count())
+        notificationService.count() == old(notificationService.count())
+
+        cleanup:
+        userService.deleteByEmail('delamos@email.com')
+        notificationService.deleteByEmail('delamos@email.com')
+    }
+}
+```
+
 ## Mocking method in domain
 
 ``` groovy
@@ -152,106 +616,6 @@ setupSpec(){
    
 ```
 
-## Using Test Data from BuildTest plugin
-
-### Snippet from spock test
-
-> Pluggin for using test data builder
-> [BuildTestData](http://plugins.grails.org/plugin/longwa/build-test-data)
-
-> import grails.buildtestdata.mixin.Build
-
-> use- implements BuildDomanTest\< \> instead of DomainUnitTest \< \>
-
-``` groovy
-
-@Build([Job, Tag, Type, Publisher])
-class StatisticsServiceSpec extends Specification implements AutowiredTest, DataTest, BuildDataTest, ServiceUnitTest<StatisticsService>, GrailsWebUnitTest{
-
-    def setupSpec(){
-        mockDomain Job
-        mockDomain Tag
-        mockDomain Type
-        mockDomain Publisher
-    }
-    def setup() {
-    }
-
-    def cleanup() {
-    }
-
-    void "get top publishers when we don't have nothing in our system"() {
-         given: "when we don't have any job published"
-
-         when: "we get top publishers"
-         def publishers = service.getTopPublishers()
-         then:"we will see 0 publishers"
-         publishers.size() == 0
-         }
-
-    void "get top publishers when we have multiple jobs published by the same publisher"() {
-        given: "when we have one 2 jobs published by the same publisher"
-        def tag = Tag.build()
-        def type = Type.build()
-        def publisher = Publisher.build()
-        Job.build(publisher: publisher, type: type, tags: [tag])
-        Job.build(publisher: publisher, type: type, tags: [tag])
-
-        when: "we get top publishers"
-        def publishers = service.getTopPublishers()
-        def pair = publishers.find { key, value -> key.name.equals(http://publisher.name ) }
-        then:"we will see 2 publishers"
-        publishers.size() == 1
-        pair?.value == 2
-    }
-
-}
-```
-
-- config file test/resources/TestDataConfig
-```java
-import com.talentbank.core.ClientSetup
-
-import java.util.concurrent.ThreadLocalRandom
-
-//config file for test data plugin
-testDataConfig {
-    sampleData {
-        unitAdditionalBuild = ['com.talentbank.core.assessmentOrder.AssessmentOrder': [com.talentbank.core.ClientSetup]]
-
-        'com.talentbank.core.ClientSetup' {
-            //work around for unique constraints
-            def i = 55
-            clientId = { -> ThreadLocalRandom.current().nextLong(100000) }
-            companyCode = { -> "company${i}" }
-            clientName = { -> "clientName${i++}" }
-        }
-
-        'com.talentbank.core.User' {
-            def i = 55
-            username = { -> "email${i++}@mailinator.com" }
-            email = { -> "email${i}@mailinator.com" }
-        }
-
-        'com.talentbank.core.assessmentOrder.AssessmentOrder' {
-            clientSetup = { -> ClientSetup.build() }
-        }
-    }
-}
-
-```
-
-#### Different ways to build
-
-``` groovy
-
- def intviewModel = TestData.build(InterviewModel)
- def y = InterviewModel.build(source: Source.TBSIX)
- def z = build(InterviewModel, source: Source.TBSIX)
- 
-```
-
-# Configurations
 
 ## Checking validity of constraints
 
@@ -367,10 +731,6 @@ service.springSecurityService = [authentication: [details: currentUser] ]
 ClientSetup.metaClass.static.fetchSecurityGroupLabelsByClientSetupId = {Long id, String en -> [secGroupNameLabel : 'secGroupNameLabel', secGroupCodeLabel : 'secGroupCodeLabel']}
 ```
 
-# Test Snippets
-
-## Test Rest
-
 ### Grails3
 
 [Controller](https://gist.github.com/14paxton/0d64ab846b4691d8d6f1ccd5ccc63b58)
@@ -418,4 +778,106 @@ class CarFunctionalSpec extends Specification {
     }
 }
 ```
+
+---
+
+# BuildTest plugin
+
+## Snippet from spock test
+
+> Pluggin for using test data builder
+> [BuildTestData](http://plugins.grails.org/plugin/longwa/build-test-data)
+
+> import grails.buildtestdata.mixin.Build
+
+> use- implements BuildDomanTest\< \> instead of DomainUnitTest \< \>
+
+``` groovy
+
+@Build([Job, Tag, Type, Publisher])
+class StatisticsServiceSpec extends Specification implements AutowiredTest, DataTest, BuildDataTest, ServiceUnitTest<StatisticsService>, GrailsWebUnitTest{
+
+    def setupSpec(){
+        mockDomain Job
+        mockDomain Tag
+        mockDomain Type
+        mockDomain Publisher
+    }
+    def setup() {
+    }
+
+    def cleanup() {
+    }
+
+    void "get top publishers when we don't have nothing in our system"() {
+         given: "when we don't have any job published"
+
+         when: "we get top publishers"
+         def publishers = service.getTopPublishers()
+         then:"we will see 0 publishers"
+         publishers.size() == 0
+         }
+
+    void "get top publishers when we have multiple jobs published by the same publisher"() {
+        given: "when we have one 2 jobs published by the same publisher"
+        def tag = Tag.build()
+        def type = Type.build()
+        def publisher = Publisher.build()
+        Job.build(publisher: publisher, type: type, tags: [tag])
+        Job.build(publisher: publisher, type: type, tags: [tag])
+
+        when: "we get top publishers"
+        def publishers = service.getTopPublishers()
+        def pair = publishers.find { key, value -> key.name.equals(http://publisher.name ) }
+        then:"we will see 2 publishers"
+        publishers.size() == 1
+        pair?.value == 2
+    }
+
+}
+```
+
+- config file test/resources/TestDataConfig
+```java
+import com.talentbank.core.ClientSetup
+
+import java.util.concurrent.ThreadLocalRandom
+
+//config file for test data plugin
+testDataConfig {
+    sampleData {
+        unitAdditionalBuild = ['com.talentbank.core.assessmentOrder.AssessmentOrder': [com.talentbank.core.ClientSetup]]
+
+        'com.talentbank.core.ClientSetup' {
+            //work around for unique constraints
+            def i = 55
+            clientId = { -> ThreadLocalRandom.current().nextLong(100000) }
+            companyCode = { -> "company${i}" }
+            clientName = { -> "clientName${i++}" }
+        }
+
+        'com.talentbank.core.User' {
+            def i = 55
+            username = { -> "email${i++}@mailinator.com" }
+            email = { -> "email${i}@mailinator.com" }
+        }
+
+        'com.talentbank.core.assessmentOrder.AssessmentOrder' {
+            clientSetup = { -> ClientSetup.build() }
+        }
+    }
+}
+
+```
+
+## Different ways to build
+
+``` groovy
+
+ def intviewModel = TestData.build(InterviewModel)
+ def y = InterviewModel.build(source: Source.TBSIX)
+ def z = build(InterviewModel, source: Source.TBSIX)
+ 
+```
+
 
