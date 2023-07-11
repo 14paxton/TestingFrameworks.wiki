@@ -1,4 +1,9 @@
 # Config
+
+## Gradle
+
+### [setup for both spock and junit](https://github.com/14paxton/SpockJUnitTesting)
+
 ## Use db in memory to run tests
 
 ``` groovy
