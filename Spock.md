@@ -2,7 +2,7 @@
 
 ## Gradle
 
-### [setup for both spock and junit](https://github.com/14paxton/SpockJUnitTesting)
+### [setup for both spock and junit](https://github.com/14paxton/TestingFrameworks/tree/master/Spock/RunSpockJUnitConcurrently)
 
 ## Use db in memory to run tests
 
