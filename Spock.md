@@ -82,12 +82,6 @@
         </plugin>
     </plugins>
 </build>
-<repositories>
-<repository>
-    <id>gitlab-maven</id>
-    <url>https://gitlab.guardianportal.us/api/v4/groups/5/-/packages/maven</url>
-</repository>
-</repositories>
 <dependencyManagement>
 <dependencies>
     <dependency>
