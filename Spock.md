@@ -16,23 +16,85 @@
 
 ### CLI
 
-# Run all the unit test classes.
+#### Run all the unit test classes.
  mvn test
 
-# Run a single test class.
+#### Run a single test class.
 mvn -Dtest=TestApp1 test
 
-# Run multiple test classes.
+#### Run multiple test classes.
 mvn -Dtest=TestApp1,TestApp2 test
 
-# Run a single test method from a test class.
+#### Run a single test method from a test class.
  mvn -Dtest=TestApp1#methodname test
 
-# Run all test methods that match pattern 'testHello*' from a test class.
+#### Run all test methods that match pattern 'testHello*' from a test class.
 mvn -Dtest=TestApp1#testHello* test
 
-# Run all test methods match pattern 'testHello*' and 'testMagic*' from a test class.
+#### Run all test methods match pattern 'testHello*' and 'testMagic*' from a test class.
  mvn -Dtest=TestApp1#testHello*+testMagic* test
+
+---
+
+Don’t run tests:
+
+mvn clean package -DskipTests
+Note: the test classes in the project will be compiled!
+
+Don’t compile and don’t run the tests:
+
+maven clean package -Dmaven.test.skip=true
+maven.test.skipis honored by the Surefire, Failsafe and the Compiler Plugin
+
+Run a single test:
+
+Sometimes you would like to execute a single test instead of all your tests.
+
+mvn test -Dtest="NameOfYourTest"
+Run build offline
+
+mvn clean package -o
+Both -o and --offline are equivalent. Your local Maven repository will is used to resolve dependencies. No connection to the internet is made to download dependencies. Your build will fail in case dependencies are not found in your local repository!
+
+Dependencies
+Search for dependencies in your project
+List all the dependencies
+
+mvn dependency:list
+Check whether or not you have specific dependencies in your project
+
+mvn dependency:list | grep log4j
+Get a single dependency
+mvn dependency:get -Dartifact=org.springframework:spring-core:5.3.15
+Local repository
+The default location of your local repo is ~/.m2
+
+Install a (3rd party) jar file into your local Maven repository since it doesn’t exist in any public repository like [Maven Central](http://search.maven.org/).
+
+mvn install:install-file
+   -Dfile=<path-to-file>
+   -DgroupId=<group-id>
+   -DartifactId=<artifact-id>
+   -Dversion=<version>
+   -Dpackaging=<packaging>
+   -DgeneratePom=true
+Where:
+
+<path-to-file> the path to the file to load
+<group-id> the group that the file should be registered under
+<artifact-id> the artifact name for the file
+<version> the version of the file
+<packaging> the packaging of the file, e.g., jar
+Example:
+
+mvn install:install-file -Dfile=lang-groovy-5.2.2.jar \
+                         -DgroupId=org.elasticsearch.module \
+                         -DartifactId=lang-groovy \
+                         -Dversion=5.2.2 \
+                         -Dpackaging=jar \
+                         -DgeneratePom=true
+
+---
 
 ### Pom for running both spock and junit
 
