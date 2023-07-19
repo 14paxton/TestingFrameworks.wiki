@@ -16,172 +16,178 @@
 
 ### Pom for running both spock and junit
 
+> [Code For Reference ](https://github.com/SanderSmee/spock-jupiter/blob/master/pom.xml)
+
 ```xml
 
 <build>
-    <plugins>
+    <build>
+        <defaultGoal>verify</defaultGoal>
+        <plugins>
+            <!-- Mandatory plugins for using Spock -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.10.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.gmavenplus</groupId>
+                <artifactId>gmavenplus-plugin</artifactId>
+                <version>3.0.0</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>compile</goal>
+                            <goal>compileTests</goal>
+                            <!--                            <goal>addSources</goal>-->
+                            <!--                            <goal>addTestSources</goal>-->
+                            <!--                            <goal>generateStubs</goal>-->
+                            <!--                            <goal>generateTestStubs</goal>-->
+                            <!--                            <goal>removeStubs</goal>-->
+                            <!--                            <goal>removeTestStubs</goal>-->
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <invokeDynamic>true</invokeDynamic>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.0.0-M7</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.junit.jupiter</groupId>
+                        <artifactId>junit-jupiter-engine</artifactId>
+                        <version>5.9.3</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.junit.vintage</groupId>
+                        <artifactId>junit-vintage-engine</artifactId>
+                        <version>5.9.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <detail>true</detail>
+                    <includes>
+                        <include>%regex[.*]</include>
+                    </includes>
+                    <!--                    <useModulePath>false</useModulePath> &lt;!&ndash; https://issues.apache.org/jira/browse/SUREFIRE-1809 &ndash;&gt;-->
+                    <!--                    <useFile>false</useFile>-->
+                    <!--                    <includes>-->
+                    <!--                        <include>**/*Spec.class</include>-->
+                    <!--                        <include>**/*Test.java</include>-->
+                    <!--                        <include>**/*Test.groovy</include>-->
+                    <!--                        <include>**/*Spec.groovy</include>-->
+                    <!--                    </includes>-->
+                    <!--                    <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">-->
+                    <!--                        <disable>false</disable>-->
+                    <!--                        <version>3.0</version>-->
+                    <!--                        <usePhrasedFileName>false</usePhrasedFileName>-->
+                    <!--                        <usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>-->
+                    <!--                        <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>-->
+                    <!--                        <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>-->
+                    <!--                    </statelessTestsetReporter>-->
+                </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.0.0-M7</version>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
 
-        <!-- Mandatory plugins for using Spock -->
-        <plugin>
-            <groupId>org.codehaus.gmavenplus</groupId>
-            <artifactId>gmavenplus-plugin</artifactId>
-            <version>3.0.0</version>
-            <executions>
-                <execution>
-                    <goals>
-                        <goal>compile</goal>
-                        <goal>compileTests</goal>
-                        <!--                            <goal>addSources</goal>-->
-                        <!--                            <goal>addTestSources</goal>-->
-                        <!--                            <goal>generateStubs</goal>-->
-                        <!--                            <goal>generateTestStubs</goal>-->
-                        <!--                            <goal>removeStubs</goal>-->
-                        <!--                            <goal>removeTestStubs</goal>-->
-                    </goals>
-                </execution>
-            </executions>
-            <configuration>
-                <invokeDynamic>true</invokeDynamic>
-            </configuration>
-        </plugin>
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-compiler-plugin</artifactId>
-            <version>3.8.1</version>
-        </plugin>
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-surefire-plugin</artifactId>
-            <version>3.0.0-M7</version>
-            <configuration>
-                <useModulePath>false</useModulePath> <!-- https://issues.apache.org/jira/browse/SUREFIRE-1809 -->
-                <useFile>false</useFile>
-                <includes>
-                    <include>**/*Spec.class</include>
-                    <include>**/*Test.java</include>
-                    <include>**/*Test.groovy</include>
-                    <include>**/*Spec.groovy</include>
-                </includes>
-                <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
-                    <disable>false</disable>
-                    <version>3.0</version>
-                    <usePhrasedFileName>false</usePhrasedFileName>
-                    <usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>
-                    <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
-                    <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
-                </statelessTestsetReporter>
-            </configuration>
-        </plugin>
-        <plugin>
-            <artifactId>maven-failsafe-plugin</artifactId>
-            <version>3.0.0-M7</version>
-        </plugin>
-        <plugin>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-maven-plugin</artifactId>
-        </plugin>
-    </plugins>
-</build>
-<dependencyManagement>
-<dependencies>
-    <dependency>
-        <groupId>org.spockframework</groupId>
-        <artifactId>spock-bom</artifactId>
-        <version>2.1-groovy-3.0</version>
-        <!-- use below for Groovy 4 -->
-        <!-- <version>2.2-M1-groovy-4.0</version> -->
-        <type>pom</type>
-        <scope>import</scope>
-    </dependency>
-    <dependency>
-        <groupId>org.junit</groupId>
-        <artifactId>junit-bom</artifactId>
-        <version>5.9.3</version>
-        <type>pom</type>
-        <scope>import</scope>
-    </dependency>
-</dependencies>
-</dependencyManagement>
-<dependencies>
-<dependency>
-    <groupId>org.spockframework</groupId>
-    <artifactId>spock-core</artifactId>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.apache.groovy</groupId>
-    <artifactId>groovy</artifactId>
-    <version>4.0.6</version>
-</dependency>
-<dependency>
-    <groupId>org.apache.groovy</groupId>
-    <artifactId>groovy-sql</artifactId>
-    <version>4.0.13</version>
-</dependency>
-<dependency> <!-- enables mocking of classes (in addition to interfaces) -->
-    <groupId>net.bytebuddy</groupId>
-    <artifactId>byte-buddy</artifactId>
-    <version>1.12.17</version>
-    <scope>test</scope>
-</dependency>
-<dependency> <!-- enables mocking of classes without default constructor (together with CGLIB) -->
-    <groupId>org.objenesis</groupId>
-    <artifactId>objenesis</artifactId>
-    <version>3.3</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.junit.jupiter</groupId>
-    <artifactId>junit-jupiter</artifactId>
-    <version>5.9.3</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.junit.jupiter</groupId>
-    <artifactId>junit-jupiter-api</artifactId>
-    <version>5.9.3</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.junit.jupiter</groupId>
-    <artifactId>junit-jupiter-engine</artifactId>
-    <version>5.9.3</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.junit.platform</groupId>
-    <artifactId>junit-platform-launcher</artifactId>
-    <version>1.9.3</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.junit.platform</groupId>
-    <artifactId>junit-platform-engine</artifactId>
-</dependency>
+    <repositories>
+        <repository>
+            <id>gitlab-maven</id>
+            <url>https://gitlab.guardianportal.us/api/v4/groups/5/-/packages/maven</url>
+        </repository>
+    </repositories>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.spockframework</groupId>
+                <artifactId>spock-bom</artifactId>
+                <version>2.1-groovy-3.0</version>
+                <!-- use below for Groovy 4 -->
+                <!-- <version>2.2-M1-groovy-4.0</version> -->
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>5.9.3</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.spockframework</groupId>
+            <artifactId>spock-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.groovy</groupId>
+            <artifactId>groovy</artifactId>
+            <version>4.0.6</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.groovy</groupId>
+            <artifactId>groovy-sql</artifactId>
+            <version>4.0.13</version>
+        </dependency>
+        <dependency> <!-- enables mocking of classes (in addition to interfaces) -->
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <version>1.12.17</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency> <!-- enables mocking of classes without default constructor (together with CGLIB) -->
+            <groupId>org.objenesis</groupId>
+            <artifactId>objenesis</artifactId>
+            <version>3.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.9.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.9.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.9.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <version>1.9.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-engine</artifactId>
+        </dependency>
 
 
-<!-- add dependencies to enable JUnit 4 style tests -->
-<!-- add dependencies to enable JUnit 4 style tests -->
-<dependency>
-    <groupId>org.junit.vintage</groupId>
-    <artifactId>junit-vintage-engine</artifactId>
-    <version>5.9.3</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>org.spockframework</groupId>
-    <artifactId>spock-junit4</artifactId>
-    <version>2.3-groovy-4.0</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>junit</groupId>
-    <artifactId>junit</artifactId>
-    <version>4.13.2</version>
-    <scope>test</scope>
-</dependency>
-<!-- add dependencies to enable JUnit 4 style tests -->
-<!-- add dependencies to enable JUnit 4 style tests -->
+        <!-- add dependencies to enable JUnit 4 style tests -->
+        <!-- add dependencies to enable JUnit 4 style tests -->
 </dependencies>
 ```
 
