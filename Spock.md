@@ -1,3 +1,28 @@
+---
+title: Spock
+permalink: TestingFrameworks/Spock
+category:  TestingFrameworks
+parent:   TestingFrameworks
+layout: default
+has_children: false
+share: true
+shortRepo:
+  - testingframeworks
+  - default
+---
+
+<br/>
+<details markdown="block">
+<summary>
+Table of contents
+</summary>
+{: .text-delta }
+1. TOC
+{:toc}
+</details>
+<br/>
+***
+<br/>
 # Config
 
 ## Gradle
@@ -17,22 +42,28 @@
 ### CLI
 
 #### Run all the unit test classes.
- mvn test
+
+mvn test
 
 #### Run a single test class.
+
 mvn -Dtest=TestApp1 test
 
 #### Run multiple test classes.
+
 mvn -Dtest=TestApp1,TestApp2 test
 
 #### Run a single test method from a test class.
- mvn -Dtest=TestApp1#methodname test
+
+mvn -Dtest=TestApp1#methodname test
 
 #### Run all test methods that match pattern 'testHello*' from a test class.
+
 mvn -Dtest=TestApp1#testHello* test
 
 #### Run all test methods match pattern 'testHello*' and 'testMagic*' from a test class.
- mvn -Dtest=TestApp1#testHello*+testMagic* test
+
+mvn -Dtest=TestApp1#testHello*+testMagic* test
 
 ---
 
@@ -72,12 +103,12 @@ The default location of your local repo is ~/.m2
 Install a (3rd party) jar file into your local Maven repository since it doesn’t exist in any public repository like [Maven Central](http://search.maven.org/).
 
 mvn install:install-file
-   -Dfile=<path-to-file>
-   -DgroupId=<group-id>
-   -DartifactId=<artifact-id>
-   -Dversion=<version>
-   -Dpackaging=<packaging>
-   -DgeneratePom=true
+-Dfile=<path-to-file>
+-DgroupId=<group-id>
+-DartifactId=<artifact-id>
+-Dversion=<version>
+-Dpackaging=<packaging>
+-DgeneratePom=true
 Where:
 
 <path-to-file> the path to the file to load
@@ -88,11 +119,11 @@ Where:
 Example:
 
 mvn install:install-file -Dfile=lang-groovy-5.2.2.jar \
-                         -DgroupId=org.elasticsearch.module \
-                         -DartifactId=lang-groovy \
-                         -Dversion=5.2.2 \
-                         -Dpackaging=jar \
-                         -DgeneratePom=true
+-DgroupId=org.elasticsearch.module \
+-DartifactId=lang-groovy \
+-Dversion=5.2.2 \
+-Dpackaging=jar \
+-DgeneratePom=true
 
 ---
 
@@ -1053,5 +1084,3 @@ testDataConfig{
  def z = build(InterviewModel, source: Source.TBSIX)
  
 ```
-
-

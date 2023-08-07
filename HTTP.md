@@ -1,9 +1,34 @@
+---
+title:        HTTP
+permalink:    TestingFrameworks/HTTP
+category:     TestingFrameworks
+parent:       TestingFrameworks
+layout:       default
+has_children: false
+share:        true
+shortRepo:
+  - testingframeworks
+  - default
+---
+
+<br/>
+<details markdown="block">
+<summary>
+Table of contents
+</summary>
+{: .text-delta }
+1. TOC
+{:toc}
+</details>
+<br/>
+***
+<br/>
 # IntelliJ
 
 ## [Logging In Examples](https://gist.github.com/14paxton/decd67f8b59069f9505ba9ba0210d0ee)
 
 ## Basic Calls
- 
+
 ```http
 ### create GROUP_COMPARE
 POST http://ip:port/am/userGroups/v1/group/compareContent-Type: application/json
